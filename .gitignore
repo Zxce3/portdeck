@@ -1,0 +1,9 @@
+target/
+node_modules/
+.svelte-kit/
+build/
+graphify-out/
+*.deb
+app/src-tauri/gen/
+dist/
+/docs/
