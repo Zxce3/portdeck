@@ -1,0 +1,24 @@
+[workspace]
+resolver = "2"
+members = ["crates/core"]
+exclude = ["app"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+
+[workspace.dependencies]
+portdeck-core = { path = "crates/core" }
+portdeck-client = { path = "crates/client" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+zbus = "5"
+clap = { version = "4", features = ["derive"] }
+libc = "0.2"
+udev = "0.9"
+tempfile = "3"
+
+[profile.release]
+strip = true
+lto = "thin"
