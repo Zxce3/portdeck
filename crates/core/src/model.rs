@@ -140,3 +140,130 @@ impl Device {
         format!("{name} ({}:{})", self.vendor_id, self.product_id)
     }
 }
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Action {
+    Disable,
+    Enable,
+    PowerOff,
+    PowerOn,
+    PowerCycle,
+    Deauthorize,
+    Authorize,
+    Reset,
+    Unbind,
+    Bind,
+    AutosuspendAllow,
+    AutosuspendBlock,
+    Eject,
+}
+
+impl Action {
+    pub const ALL: [Action; 13] = [
+        Action::Disable,
+        Action::Enable,
+        Action::PowerOff,
+        Action::PowerOn,
+        Action::PowerCycle,
+        Action::Deauthorize,
+        Action::Authorize,
+        Action::Reset,
+        Action::Unbind,
+        Action::Bind,
+        Action::AutosuspendAllow,
+        Action::AutosuspendBlock,
+        Action::Eject,
+    ];
+
+    /// The wire name, e.g. `power_cycle`.
+    pub fn name(self) -> String {
+        serde_json::to_value(self)
+            .ok()
+            .and_then(|v| v.as_str().map(String::from))
+            .unwrap_or_default()
+    }
+
+    pub fn parse(s: &str) -> Option<Action> {
+        Action::ALL.into_iter().find(|a| a.name() == s)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct ActionState {
+    pub action: Action,
+    pub available: bool,
+    /// Why it is not available.
+    pub reason: Option<String>,
+    /// Shown before running an available action.
+    pub warning: Option<String>,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct PortStatus {
+    pub name: Option<String>,
+    /// Set when the port is protected from disruptive actions.
+    pub lock: Option<String>,
+    pub actions: Vec<ActionState>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "type", rename_all = "snake_case")]
+pub enum Matcher {
+    Device {
+        vendor_id: String,
+        product_id: String,
+        /// Empty matches any serial.
+        serial: String,
+    },
+    Port {
+        port: String,
+    },
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Rule {
+    pub id: u64,
+    pub allow: bool,
+    pub matcher: Matcher,
+    pub label: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Event {
+    /// Unix seconds.
+    pub time: u64,
+    pub kind: EventKind,
+    pub port: String,
+    pub message: String,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum EventKind {
+    Connected,
+    Disconnected,
+    Action,
+    Reverted,
+    Blocked,
+    Error,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct PendingView {
+    pub id: u64,
+    pub description: String,
+    pub seconds_left: u64,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct Snapshot {
+    pub hardware: Hardware,
+    /// Keyed by port id.
+    pub status: std::collections::BTreeMap<String, PortStatus>,
+    pub rules: Vec<Rule>,
+    pub block_unknown: bool,
+    /// Rules are not enforced (after `recover`).
+    pub paused: bool,
+    pub pending: Vec<PendingView>,
+}
