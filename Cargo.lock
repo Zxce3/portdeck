@@ -624,6 +624,7 @@ dependencies = [
  "libc",
  "portdeck-client",
  "portdeck-core",
+ "serde",
  "serde_json",
  "udev",
  "zbus",

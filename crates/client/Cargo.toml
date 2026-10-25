@@ -1,0 +1,10 @@
+[package]
+name = "portdeck-client"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+portdeck-core.workspace = true
+serde_json.workspace = true
+zbus.workspace = true
