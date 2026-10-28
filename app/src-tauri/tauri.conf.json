@@ -1,0 +1,43 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "portdeck",
+  "mainBinaryName": "portdeck-ui",
+  "version": "0.1.0",
+  "identifier": "org.portdeck.app",
+  "build": {
+    "beforeDevCommand": "bun run dev",
+    "devUrl": "http://localhost:5173",
+    "beforeBuildCommand": "bun run build",
+    "frontendDist": "../build"
+  },
+  "app": {
+    "windows": [
+      { "label": "main", "title": "PortDeck", "width": 960, "height": 720, "minWidth": 520, "minHeight": 400, "visible": false }
+    ],
+    "security": { "csp": "default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; connect-src ipc: http://ipc.localhost" }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["deb"],
+    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.png"],
+    "category": "Utility",
+    "shortDescription": "See and control every USB port",
+    "longDescription": "PortDeck shows every USB port and device and controls them through a privileged daemon, with locks on internal input devices and the system disk.",
+    "linux": {
+      "deb": {
+        "depends": ["libudev1", "systemd", "polkitd", "dbus"],
+        "files": {
+          "/usr/bin/portdeck": "../../target/release/portdeck",
+          "/usr/libexec/portdeck/portdeck-daemon": "../../target/release/portdeck-daemon",
+          "/usr/lib/systemd/system/portdeck.service": "../../packaging/portdeck.service",
+          "/usr/share/dbus-1/system.d/org.portdeck.PortDeck1.conf": "../../packaging/org.portdeck.PortDeck1.conf",
+          "/usr/share/polkit-1/actions/org.portdeck.policy": "../../packaging/org.portdeck.policy",
+          "/etc/xdg/autostart/portdeck-tray.desktop": "../../packaging/portdeck-tray.desktop"
+        },
+        "postInstallScript": "../../packaging/postinst",
+        "preRemoveScript": "../../packaging/prerm",
+        "postRemoveScript": "../../packaging/postrm"
+      }
+    }
+  }
+}
