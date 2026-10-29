@@ -1,0 +1,4 @@
+#!/bin/sh
+set -e
+[ "$1" = purge ] && rm -rf /var/lib/portdeck
+[ -d /run/systemd/system ] && systemctl daemon-reload || true

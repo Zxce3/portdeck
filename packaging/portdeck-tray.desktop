@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=PortDeck tray
+Exec=/usr/bin/portdeck-ui --hidden
+Icon=portdeck-ui
+NoDisplay=true
+X-GNOME-Autostart-enabled=true

@@ -1,0 +1,24 @@
+[Unit]
+Description=PortDeck USB control daemon
+After=dbus.service systemd-udevd.service
+Requires=dbus.service
+
+[Service]
+Type=dbus
+BusName=org.portdeck.PortDeck1
+ExecStart=/usr/libexec/portdeck/portdeck-daemon
+# Covers crashes: undo whatever a dead daemon left changed.
+ExecStopPost=/usr/libexec/portdeck/portdeck-daemon --restore
+Restart=on-failure
+StateDirectory=portdeck
+# No mount-namespace options: they would stop safe eject from unmounting.
+NoNewPrivileges=yes
+RestrictAddressFamilies=AF_UNIX AF_NETLINK
+IPAddressDeny=any
+MemoryDenyWriteExecute=yes
+RestrictRealtime=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,9 @@
+#!/bin/sh
+set -e
+# Stopping the daemon restores every port and device it changed.
+if [ -d /run/systemd/system ]; then
+    case "$1" in
+        remove|deconfigure) systemctl disable --now portdeck.service || true ;;
+        upgrade) systemctl stop portdeck.service || true ;;
+    esac
+fi
