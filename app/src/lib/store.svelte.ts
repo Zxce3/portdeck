@@ -35,8 +35,10 @@ export function start() {
   refresh();
   const unlisten = listen('state-changed', refresh);
   // Keeps the countdown moving and notices a restarted daemon.
+  let ticks = 0;
   const timer = setInterval(() => {
-    if (app.offline || app.snapshot?.pending.length) refresh();
+    // A stopped daemon sends no signal, so poll slowly as well.
+    if (++ticks % 5 === 0 || app.offline || app.snapshot?.pending.length) refresh();
   }, 1000);
   return () => {
     clearInterval(timer);

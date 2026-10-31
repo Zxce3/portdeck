@@ -273,7 +273,8 @@ fn run(command: Command) -> Result<(), String> {
             }
             println!("Ports:");
             print_ports(&s, &s.hardware.ports, 1, all);
-            println!("Built in, not USB (locked):");
+            println!("Always locked:");
+            println!("  USB root hubs");
             for i in s.hardware.inputs.iter().filter(|i| i.builtin) {
                 println!("  {}", clean(&i.name));
             }

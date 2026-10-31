@@ -48,8 +48,8 @@
       {/each}
     </ul>
     <section class="text-sm text-slate-500">
-      <h2 class="font-medium">Built in, not USB (always locked)</h2>
-      <ul>{#each snapshot.hardware.inputs.filter((i) => i.builtin) as i, n (n)}<li>{i.name}</li>{/each}</ul>
+      <h2 class="font-medium">Always locked</h2>
+      <ul><li>USB root hubs</li>{#each snapshot.hardware.inputs.filter((i) => i.builtin) as i, n (n)}<li>{i.name}</li>{/each}</ul>
     </section>
   {:else if tab === 'rules'}
     <label class="flex items-center gap-2">
