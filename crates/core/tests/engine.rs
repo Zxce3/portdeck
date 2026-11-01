@@ -47,6 +47,7 @@ fn disable_reverts_unless_confirmed() {
     assert!(!e.tick(REVERT_MS - 1));
     assert!(e.tick(REVERT_MS));
     assert!(device(&e, STICK).is_some());
+    assert_eq!(e.history().last().unwrap().kind, EventKind::Connected);
     assert!(e.confirm(id, ME, REVERT_MS).is_err());
 }
 

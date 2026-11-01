@@ -538,14 +538,14 @@ impl Engine {
     }
 
     fn run_undo(&mut self, p: Pending) {
+        let port = p.port.clone().unwrap_or_default();
+        self.log(EventKind::Reverted, &port, format!("reverted: {}", p.description));
         match &p.undo {
             Undo::Changes(changes) => {
                 for c in changes {
                     self.undo(c);
-                    // Re-read so later undos see the device again.
-                    if let Ok(hw) = self.backend.scan() {
-                        self.hw = hw;
-                    }
+                    // Later undos need the device back; this also records it.
+                    self.rescan();
                 }
             }
             Undo::Rule(id) => {
@@ -555,8 +555,6 @@ impl Engine {
                 self.enforce();
             }
         }
-        let port = p.port.clone().unwrap_or_default();
-        self.log(EventKind::Reverted, &port, format!("reverted: {}", p.description));
         self.rescan();
     }
 
