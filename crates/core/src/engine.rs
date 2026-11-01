@@ -600,9 +600,12 @@ impl Engine {
     pub fn recover(&mut self) -> Result<(), String> {
         self.saved.paused = true;
         self.save()?;
+        let before = self.hw.clone();
         self.restore();
         let errors = recover_hardware(self.backend.as_mut());
         self.log(EventKind::Action, "", "recovery: everything re-enabled, rules paused");
+        // Compare with the state before recovery so returning devices are recorded.
+        self.hw = before;
         self.rescan();
         if errors.is_empty() {
             Ok(())

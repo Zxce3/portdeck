@@ -8,7 +8,7 @@ use std::time::Instant;
 
 use portdeck_core::engine::Engine;
 use portdeck_core::model::{Action, Matcher};
-use zbus::message::Header;
+use zbus::message::{Flags, Header};
 use zbus::zvariant::Value;
 use zbus::{fdo, interface, Connection};
 
@@ -74,14 +74,15 @@ impl Service {
         let name = sender(header)?;
         let subject = ("system-bus-name", HashMap::from([("name", Value::from(name.as_str()))]));
         let details: HashMap<&str, &str> = HashMap::new();
-        // Flag 1: polkit may show an authentication dialog.
+        // Flag 1 lets polkit show a dialog, only if the caller asked for that.
+        let interactive = u32::from(header.primary().flags().contains(Flags::AllowInteractiveAuth));
         let reply = connection
             .call_method(
                 Some("org.freedesktop.PolicyKit1"),
                 "/org/freedesktop/PolicyKit1/Authority",
                 Some("org.freedesktop.PolicyKit1.Authority"),
                 "CheckAuthorization",
-                &(subject, action, details, 1u32, ""),
+                &(subject, action, details, interactive, ""),
             )
             .await?;
         let (authorized, _, _): (bool, bool, HashMap<String, String>) =

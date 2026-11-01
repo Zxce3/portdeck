@@ -291,6 +291,7 @@ fn recover_reenables_everything_and_pauses_rules() {
         assert!(device(&e, port).unwrap().authorized, "{port}");
     }
     assert!(e.snapshot(0).paused && e.snapshot(0).pending.is_empty());
+    assert!(e.history().iter().any(|ev| ev.kind == EventKind::Connected && ev.port == STICK));
     e.resume().unwrap();
     assert!(!device(&e, WEBCAM).unwrap().authorized);
 }
