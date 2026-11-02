@@ -27,7 +27,7 @@ GNOME shows the tray icon only with the AppIndicator extension (on by default in
 | Reset | any authorized device | yes |
 | Unbind / bind driver | any device | yes |
 | Autosuspend allow / block | any device | yes |
-| Safe eject | USB storage not used by swap, RAID or encryption | yes (5 V stays on) |
+| Safe eject | USB storage not used by swap, RAID or encryption | expected (5 V stays on), not yet verified |
 | Allow / block rules, block unknown | nothing | yes |
 
 A control that cannot run is shown greyed out or listed as unsupported, with the reason.
@@ -84,6 +84,29 @@ Uninstalling (`sudo apt remove portdeck`) stops the daemon first, which restores
 - For an external USB 3 hub, device controls apply to its USB 2 side.
 - Which physical socket is which port is not reported by this laptop: plug something in
   and name the port that lights up.
+
+## Verification
+
+On the X1404VA, 2026-12-01:
+
+- Webcam: disable, deauthorize, unbind (each auto-reverted), reset, autosuspend.
+- USB audio: disable with auto-revert; disable, confirm, enable.
+- Daemon stop, kill and package removal each re-enabled the webcam.
+- A block rule on the webcam port survived a daemon restart and a reinstall.
+
+- An unprivileged, non-interactive caller is refused by polkit.
+- Tray quick toggles, "Re-enable everything", Quit and notifications were driven through a
+  stand-in tray host and notification server, on simulated hardware.
+
+**Not verified on real hardware:**
+
+- Safe eject: no USB storage has been attached yet.
+- `portdeck recover`: tested on simulated hardware only.
+- Input and system-disk locks, block unknown devices: simulated hardware only.
+- Rules after a full reboot, and the tray inside a real GNOME session.
+
+To check eject: plug in a spare stick, mount it, run `portdeck list`, then
+`portdeck do <port> eject`. The stick should disappear and return when replugged.
 
 ## Develop
 
