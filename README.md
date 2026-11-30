@@ -103,11 +103,12 @@ On the X1404VA, 2026-12-01:
 - An external hub with ganged power switching (214b:7260) is correctly shown without
   per-port VBUS control.
 
+- `recover` after a confirmed webcam disable brought it back; every other port, device and
+  driver binding was identical before and after. `rules resume` lifted the pause.
 - The tray menu shows its entries in a GNOME session.
 
 **Not verified on real hardware:**
 
-- `portdeck recover`: tested on simulated hardware only.
 - Input and system-disk locks, block unknown devices: simulated hardware only.
 - Rules after a full reboot, and tray clicks and notifications in a real GNOME session.
 
