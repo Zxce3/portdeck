@@ -108,13 +108,15 @@ On the X1404VA, 2026-12-01:
 - Block unknown devices: with it on, the webcam re-enabled as a new device was deauthorized
   and could not be authorized by hand; attached devices were untouched, and turning it off
   brought the webcam back.
-- The tray menu shows its entries in a GNOME session.
+- The tray menu shows its entries in a GNOME session. Activating its webcam entry over the
+  session bus disabled the webcam, which reverted after 15 s, and GNOME received the
+  notifications.
 
 **Not verified on real hardware:**
 
 - Keyboard, pointer and system-disk locks: simulated hardware only. This laptop cannot
   trigger them, because its keyboard, touchpad and system disk are not USB.
-- Rules after a full reboot, and tray clicks and notifications in a real GNOME session.
+- Rules after a full reboot.
 
 ## Develop
 
