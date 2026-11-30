@@ -157,6 +157,13 @@ pub fn demo() -> MockBackend {
         product_id: pid.into(),
         product: product.into(),
         serial: format!("SN{n}"),
+        class: match class.0 {
+            3 => "Human interface",
+            8 => "Mass storage",
+            14 => "Video",
+            _ => "Miscellaneous",
+        }
+        .into(),
         speed_mbps: "480".into(),
         max_power_ma: 100,
         bus: 1,
