@@ -1,12 +1,13 @@
 //! PortDeck window and tray. Runs unprivileged; every change goes through D-Bus.
 
+use std::sync::Mutex;
 use std::time::Duration;
 
 use portdeck_client::{connect, message, PortDeckProxy};
 use portdeck_core::model::{Action, Event, EventKind, Port, Snapshot};
 use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::TrayIconBuilder;
-use tauri::{AppHandle, Emitter, Manager, WindowEvent};
+use tauri::{AppHandle, Emitter, Manager, WindowEvent, Wry};
 use tauri_plugin_notification::NotificationExt;
 
 /// Blocking D-Bus work off the UI thread (polkit may wait for a password).
@@ -92,25 +93,57 @@ fn notify(app: &AppHandle, title: &str, body: &str) {
     }
 }
 
-/// Quick toggles: one per socket that has something to toggle.
-fn tray_menu(app: &AppHandle, snapshot: Option<&Snapshot>) -> tauri::Result<Menu<tauri::Wry>> {
+/// The tray menu is built once and edited in place: GNOME's AppIndicator shows
+/// blank rows when the whole menu is replaced.
+struct Tray {
+    menu: Menu<Wry>,
+    toggles: Mutex<Vec<MenuItem<Wry>>>,
+}
+
+/// Position of the first quick toggle, after "Open" and its separator.
+const TOGGLES_AT: usize = 2;
+
+fn build_tray(app: &AppHandle) -> tauri::Result<Tray> {
     let menu = Menu::new(app)?;
     menu.append(&MenuItem::with_id(app, "open", "Open PortDeck", true, None::<&str>)?)?;
     menu.append(&PredefinedMenuItem::separator(app)?)?;
-    match snapshot {
-        None => menu.append(&MenuItem::new(app, "Daemon not running", false, None::<&str>)?)?,
-        Some(s) => {
-            for port in s.hardware.all_ports() {
-                if let Some((id, text, enabled)) = toggle(s, port) {
-                    menu.append(&MenuItem::with_id(app, id, text, enabled, None::<&str>)?)?;
-                }
-            }
-        }
-    }
     menu.append(&PredefinedMenuItem::separator(app)?)?;
     menu.append(&MenuItem::with_id(app, "recover", "Re-enable everything", true, None::<&str>)?)?;
     menu.append(&MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?)?;
-    Ok(menu)
+    let tray = Tray { menu, toggles: Mutex::default() };
+    set_toggles(app, &tray, &[offline()])?;
+    Ok(tray)
+}
+
+fn offline() -> (String, String, bool) {
+    ("offline".into(), "Daemon not running".into(), false)
+}
+
+/// Quick toggles: one per socket that has something to toggle.
+fn set_toggles(
+    app: &AppHandle,
+    tray: &Tray,
+    wanted: &[(String, String, bool)],
+) -> tauri::Result<()> {
+    let mut items = tray.toggles.lock().unwrap_or_else(|e| e.into_inner());
+    let same_ids = items.len() == wanted.len()
+        && items.iter().zip(wanted).all(|(item, (id, ..))| item.id().as_ref() == id);
+    if same_ids {
+        for (item, (_, text, enabled)) in items.iter().zip(wanted) {
+            item.set_text(text)?;
+            item.set_enabled(*enabled)?;
+        }
+        return Ok(());
+    }
+    for item in items.drain(..) {
+        tray.menu.remove(&item)?;
+    }
+    for (n, (id, text, enabled)) in wanted.iter().enumerate() {
+        let item = MenuItem::with_id(app, id, text, *enabled, None::<&str>)?;
+        tray.menu.insert(&item, TOGGLES_AT + n)?;
+        items.push(item);
+    }
+    Ok(())
 }
 
 /// (menu id, label, clickable)
@@ -124,8 +157,15 @@ fn toggle(s: &Snapshot, port: &Port) -> Option<(String, String, bool)> {
     let what = status
         .name
         .clone()
-        .or_else(|| port.device.as_ref().map(|d| d.product.clone()))
-        .filter(|n| !n.is_empty())
+        .or_else(|| {
+            port.device.as_ref().map(|d| {
+                if d.product.is_empty() {
+                    d.label()
+                } else {
+                    d.product.clone()
+                }
+            })
+        })
         .unwrap_or_else(|| port.id.clone());
     let verb = if port.disabled { "Enable" } else { "Disable" };
     let text = match &status.lock {
@@ -164,24 +204,18 @@ fn on_menu(app: &AppHandle, id: &str) {
     }
 }
 
-fn refresh_tray(app: &AppHandle, last: &mut Vec<(String, String, bool)>, force: bool) {
-    let snapshot = connect().and_then(|p| portdeck_client::state(&p)).ok();
-    let items: Vec<_> = snapshot
-        .iter()
-        .flat_map(|s| s.hardware.all_ports().into_iter().filter_map(|p| toggle(s, p)))
-        .collect();
-    // Rebuilding closes an open menu, so only do it when it changed.
-    if !force && *last == items {
+fn refresh_tray(app: &AppHandle, last: &mut Vec<(String, String, bool)>) {
+    let items: Vec<_> = match connect().and_then(|p| portdeck_client::state(&p)) {
+        Ok(s) => s.hardware.all_ports().into_iter().filter_map(|p| toggle(&s, p)).collect(),
+        Err(_) => vec![offline()],
+    };
+    // Editing an open menu is disruptive, so only do it when something changed.
+    if *last == items {
         return;
     }
-    *last = items;
-    if let Some(tray) = app.tray_by_id("main") {
-        match tray_menu(app, snapshot.as_ref()) {
-            Ok(menu) => {
-                let _ = tray.set_menu(Some(menu));
-            }
-            Err(e) => eprintln!("portdeck: tray: {e}"),
-        }
+    match set_toggles(app, &app.state::<Tray>(), &items) {
+        Ok(()) => *last = items,
+        Err(e) => eprintln!("portdeck: tray: {e}"),
     }
 }
 
@@ -191,14 +225,14 @@ fn follow(app: AppHandle) {
     let state_app = app.clone();
     tauri::async_runtime::spawn_blocking(move || {
         let mut last = Vec::new();
-        refresh_tray(&state_app, &mut last, true);
+        refresh_tray(&state_app, &mut last);
         loop {
             if let Ok(signals) = connect().and_then(|p| p.receive_state_changed().map_err(message))
             {
-                refresh_tray(&state_app, &mut last, false);
+                refresh_tray(&state_app, &mut last);
                 for _ in signals {
                     let _ = state_app.emit("state-changed", ());
-                    refresh_tray(&state_app, &mut last, false);
+                    refresh_tray(&state_app, &mut last);
                 }
             }
             std::thread::sleep(Duration::from_secs(3));
@@ -247,14 +281,16 @@ fn main() {
         ])
         .setup(move |app| {
             let handle = app.handle().clone();
+            let menu = build_tray(&handle)?;
             let mut tray = TrayIconBuilder::with_id("main")
                 .tooltip("PortDeck")
-                .menu(&tray_menu(&handle, None)?)
+                .menu(&menu.menu)
                 .on_menu_event(|app, e| on_menu(app, e.id().as_ref()));
             if let Some(icon) = app.default_window_icon() {
                 tray = tray.icon(icon.clone());
             }
             tray.build(app)?;
+            app.manage(menu);
             if !hidden {
                 show(&handle);
             }
