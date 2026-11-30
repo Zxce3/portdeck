@@ -1,12 +1,33 @@
-# PortDeck
+<p align="center"><img src="assets/logo.svg" alt="" width="96"></p>
 
-See every USB port and device on an Ubuntu machine, and control them without locking yourself out.
+<h1 align="center">PortDeck</h1>
+
+<p align="center">See every USB port and device on an Ubuntu machine, and control them without locking yourself out.</p>
+
+<p align="center">
+  <a href="https://github.com/Zxce3/portdeck/actions/workflows/ci.yml"><img src="https://github.com/Zxce3/portdeck/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://github.com/Zxce3/portdeck/releases/latest">Download</a> ·
+  <a href="DEVLOG.md">Devlog</a> ·
+  <a href="CHANGELOG.md">Changelog</a> ·
+  <a href="LICENSE">MIT</a>
+</p>
+
+![Port tree](assets/screenshot-ports.png)
+
+| Every control, with what this hardware cannot do | Risky changes revert unless kept |
+|---|---|
+| ![Port controls](assets/screenshot-controls.png) | ![Keep or revert](assets/screenshot-revert.png) |
+
+<sub>Screenshots use the built-in simulated hardware.</sub>
 
 - `portdeck-daemon`: root systemd service, the only thing that touches hardware
 - `portdeck-ui`: Tauri window and tray, unprivileged
 - `portdeck`: command line client of the same D-Bus API (`org.portdeck.PortDeck1`)
 
 ## Install
+
+Download the `.deb` from the [latest release](https://github.com/Zxce3/portdeck/releases/latest)
+(Ubuntu 24.04, amd64), then:
 
 ```sh
 sudo apt install ./portdeck_0.1.0_amd64.deb
@@ -93,16 +114,13 @@ On the X1404VA, 2026-12-01:
 - USB audio: disable with auto-revert; disable, confirm, enable.
 - Daemon stop, kill and package removal each re-enabled the webcam.
 - A block rule on the webcam port survived a daemon restart and a reinstall.
-
 - An unprivileged, non-interactive caller is refused by polkit.
 - Tray quick toggles, "Re-enable everything", Quit and notifications were driven through a
   stand-in tray host and notification server, on simulated hardware.
-
 - Safe eject of a USB stick with two mounted partitions (NTFS and FAT): both unmounted,
   the stick left the bus, no kernel errors, and it returned when replugged.
 - An external hub with ganged power switching (214b:7260) is correctly shown without
   per-port VBUS control.
-
 - `recover` after a confirmed webcam disable brought it back; every other port, device and
   driver binding was identical before and after. `rules resume` lifted the pause.
 - Block unknown devices: with it on, the webcam re-enabled as a new device was deauthorized
@@ -139,3 +157,7 @@ PORTDECK_BUS=session cargo run -p portdeck-cli -- list
 ```
 
 The package lands in `app/src-tauri/target/release/bundle/deb/`.
+
+## License
+
+[MIT](LICENSE). See [CONTRIBUTING](CONTRIBUTING.md) and [SECURITY](SECURITY.md).
