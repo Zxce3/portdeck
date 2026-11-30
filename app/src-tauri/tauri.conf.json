@@ -21,6 +21,9 @@
     "targets": ["deb"],
     "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.png"],
     "category": "Utility",
+    "publisher": "Memet Zx",
+    "license": "MIT",
+    "homepage": "https://github.com/Zxce3/portdeck",
     "shortDescription": "See and control every USB port",
     "longDescription": "PortDeck shows every USB port and device and controls them through a privileged daemon, with locks on internal input devices and the system disk.",
     "linux": {

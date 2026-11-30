@@ -3,6 +3,7 @@ name = "portdeck-client"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
+repository.workspace = true
 
 [dependencies]
 portdeck-core.workspace = true
