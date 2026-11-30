@@ -99,15 +99,17 @@ On the X1404VA, 2026-12-01:
   stand-in tray host and notification server, on simulated hardware.
 
 - Safe eject of a USB stick with two mounted partitions (NTFS and FAT): both unmounted,
-  the stick left the bus, no kernel errors.
+  the stick left the bus, no kernel errors, and it returned when replugged.
 - An external hub with ganged power switching (214b:7260) is correctly shown without
   per-port VBUS control.
+
+- The tray menu shows its entries in a GNOME session.
 
 **Not verified on real hardware:**
 
 - `portdeck recover`: tested on simulated hardware only.
 - Input and system-disk locks, block unknown devices: simulated hardware only.
-- Rules after a full reboot, and the tray inside a real GNOME session.
+- Rules after a full reboot, and tray clicks and notifications in a real GNOME session.
 
 ## Develop
 
