@@ -105,11 +105,15 @@ On the X1404VA, 2026-12-01:
 
 - `recover` after a confirmed webcam disable brought it back; every other port, device and
   driver binding was identical before and after. `rules resume` lifted the pause.
+- Block unknown devices: with it on, the webcam re-enabled as a new device was deauthorized
+  and could not be authorized by hand; attached devices were untouched, and turning it off
+  brought the webcam back.
 - The tray menu shows its entries in a GNOME session.
 
 **Not verified on real hardware:**
 
-- Input and system-disk locks, block unknown devices: simulated hardware only.
+- Keyboard, pointer and system-disk locks: simulated hardware only. This laptop cannot
+  trigger them, because its keyboard, touchpad and system disk are not USB.
 - Rules after a full reboot, and tray clicks and notifications in a real GNOME session.
 
 ## Develop
