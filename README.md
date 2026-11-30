@@ -27,7 +27,7 @@ GNOME shows the tray icon only with the AppIndicator extension (on by default in
 | Reset | any authorized device | yes |
 | Unbind / bind driver | any device | yes |
 | Autosuspend allow / block | any device | yes |
-| Safe eject | USB storage not used by swap, RAID or encryption | expected (5 V stays on), not yet verified |
+| Safe eject | USB storage not used by swap, RAID or encryption | yes (5 V stays on) |
 | Allow / block rules, block unknown | nothing | yes |
 
 A control that cannot run is shown greyed out or listed as unsupported, with the reason.
@@ -98,15 +98,16 @@ On the X1404VA, 2026-12-01:
 - Tray quick toggles, "Re-enable everything", Quit and notifications were driven through a
   stand-in tray host and notification server, on simulated hardware.
 
+- Safe eject of a USB stick with two mounted partitions (NTFS and FAT): both unmounted,
+  the stick left the bus, no kernel errors.
+- An external hub with ganged power switching (214b:7260) is correctly shown without
+  per-port VBUS control.
+
 **Not verified on real hardware:**
 
-- Safe eject: no USB storage has been attached yet.
 - `portdeck recover`: tested on simulated hardware only.
 - Input and system-disk locks, block unknown devices: simulated hardware only.
 - Rules after a full reboot, and the tray inside a real GNOME session.
-
-To check eject: plug in a spare stick, mount it, run `portdeck list`, then
-`portdeck do <port> eject`. The stick should disappear and return when replugged.
 
 ## Develop
 
